@@ -52,7 +52,7 @@ private:
     std::array<float, 2> feedbackState {};
     std::size_t writeIndex = 0;
     double rate = 48000.0;
-    int windowPosition = 0;
+    int windowPosition = 0, window = 8;
     Smoothed time, feedback, mix, gain, bypass;
     float smoothing = 0.0f, damping = 0.0f;
     bool initial = true;

@@ -25,6 +25,18 @@ juce::Slider* findSlider(juce::Component& root, const juce::String& name)
     }
     return nullptr;
 }
+
+juce::Button* findButton(juce::Component& root, const juce::String& text)
+{
+    for (auto* child : root.getChildren())
+    {
+        if (auto* button = dynamic_cast<juce::Button*>(child); button && button->getButtonText() == text)
+            return button;
+        if (auto* found = findButton(*child, text))
+            return found;
+    }
+    return nullptr;
+}
 }
 
 int main(int argc, char** argv)
@@ -99,6 +111,20 @@ int main(int argc, char** argv)
               "feedback field formats and parses percentages");
     else
         check(false, "feedback control exists");
+
+    if (auto* subtle = findButton(*editor, "01  SUBTLE"))
+    {
+        if (subtle->onClick)
+            subtle->onClick();
+        check(int(p.parameters.state.getProperty("startingPreset")) == 0 && std::abs(p.value("time") - 180) < .01f,
+              "editor preset button loads and stores the starting preset");
+        editor.reset();
+        editor.reset(p.createEditor());
+        auto* reopened = findButton(*editor, "01  SUBTLE");
+        check(reopened && reopened->getToggleState(), "reopened editor highlights the stored starting preset");
+    }
+    else
+        check(false, "preset buttons exist");
 
     p.loadPreset(1);
     juce::String snapshot;

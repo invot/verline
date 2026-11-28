@@ -21,6 +21,8 @@ private:
     void setup(int index, juce::Colour);
     void loadPreset(int);
     void updatePresetHighlight();
+    float scale() const;
+    void repaintDesignArea(int x, int y, int w, int h);
 
     VerlineProcessor& processor;
     vl::ui::Look look;

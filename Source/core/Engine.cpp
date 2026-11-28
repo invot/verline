@@ -47,6 +47,7 @@ void Engine::reset()
     feedbackState = {};
     writeIndex = 0;
     windowPosition = 0;
+    window = 8;
     initial = true;
 }
 
@@ -94,9 +95,13 @@ void Engine::process(float* const* channels, int channelCount, int samples)
         const float bypassAmount = bypass.next(smoothing);
 
         // Whole-sample windows keep each reversed chunk aligned sample for sample.
-        const int window = std::clamp(int(std::lround(double(timeMs) * 0.001 * rate)), 8, int((size - 6) / 2));
-        if (windowPosition >= window)
+        // The length is latched at each window start: changing it mid-window
+        // would move the fade envelope under the read head and click.
+        if (windowPosition == 0 || windowPosition >= window)
+        {
             windowPosition = 0;
+            window = std::clamp(int(std::lround(double(timeMs) * 0.001 * rate)), 8, int((size - 6) / 2));
+        }
         const double phase = double(windowPosition) / double(window);
         const double delay = 2.0 * double(windowPosition) + 1.0;
         const double fade = std::clamp(0.004 * rate / double(window), 1.0 / double(window), 0.2);

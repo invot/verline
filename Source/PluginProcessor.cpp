@@ -76,16 +76,23 @@ void VerlineProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Midi
     engine.setSettings(settings());
     engine.process(buffer.getArrayOfWritePointers(), channels, n);
 
+    updateMeters(buffer, channels);
+}
+
+void VerlineProcessor::updateMeters(const juce::AudioBuffer<float>& buffer, int channels)
+{
+    const int n = buffer.getNumSamples();
+    const double sampleRate = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
     float out = 0;
     for (int ch = 0; ch < channels; ++ch)
         out = std::max(out, buffer.getMagnitude(ch, 0, n));
 
-    const float decay = float(std::exp(-double(n) / (getSampleRate() * 0.25)));
+    const float decay = float(std::exp(-double(n) / (sampleRate * 0.25)));
     outputPeak.store(std::max(out, outputPeak.load() * decay));
 
     if (channels > 0)
     {
-        const int stride = std::max(1, int(getSampleRate() / 1800.0));
+        const int stride = std::max(1, int(sampleRate / 1800.0));
         for (int i = 0; i < n; ++i)
         {
             if (++scopeCounter >= stride)
@@ -103,8 +110,13 @@ void VerlineProcessor::processBlockBypassed(juce::AudioBuffer<float>& b, juce::M
 {
     // Hosts that bypass through this callback get unmodified, zero-latency audio.
     m.clear();
+    const int n = b.getNumSamples();
+    if (n == 0)
+        return;
     for (int ch = getTotalNumInputChannels(); ch < b.getNumChannels(); ++ch)
-        b.clear(ch, 0, b.getNumSamples());
+        b.clear(ch, 0, n);
+    // Keep the meter and trace live so they do not freeze on the last processed block.
+    updateMeters(b, std::min(2, getTotalNumInputChannels()));
 }
 
 juce::AudioProcessorParameter* VerlineProcessor::getBypassParameter() const
@@ -120,7 +132,12 @@ float VerlineProcessor::value(const char* id) const
 void VerlineProcessor::setValue(const char* id, float v)
 {
     if (auto* p = parameters.getParameter(id))
+    {
+        // A gesture lets hosts record the change as automation and undo it as one step.
+        p->beginChangeGesture();
         p->setValueNotifyingHost(p->convertTo0to1(v));
+        p->endChangeGesture();
+    }
 }
 
 void VerlineProcessor::getStateInformation(juce::MemoryBlock& data)

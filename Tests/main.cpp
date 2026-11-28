@@ -226,6 +226,42 @@ int main()
         finite = finite && std::isfinite(x);
     check(finite, "time automation stays finite");
 
+    // Changing Time mid-window must not click: the window length waits for the
+    // next window start, so the fade envelope never jumps under the read head.
+    for (auto [from, to] : {std::pair{30.0f, 2000.0f}, std::pair{2000.0f, 30.0f}, std::pair{420.0f, 180.0f}})
+    {
+        vl::Engine sweeping;
+        sweeping.prepare(sr);
+        auto change = reverse;
+        change.timeMs = from;
+        sweeping.setSettings(change);
+        std::array<float, 64> block {};
+        float* mono[] {block.data()};
+        float previous = 0.0f, steadyStep = 0.0f, changeStep = 0.0f;
+        const int changeAt = int(4 * sr) + 37 * 64;
+        for (int done = 0; done < int(7 * sr); done += 64)
+        {
+            if (done == changeAt)
+            {
+                change.timeMs = to;
+                sweeping.setSettings(change);
+            }
+            block.fill(0.5f);
+            sweeping.process(mono, 1, 64);
+            for (int i = 0; i < 64; ++i)
+            {
+                const float step = std::abs(block[size_t(i)] - previous);
+                previous = block[size_t(i)];
+                const int at = done + i;
+                if (at > int(2 * sr) && at < changeAt)
+                    steadyStep = std::max(steadyStep, step);
+                else if (at >= changeAt)
+                    changeStep = std::max(changeStep, step);
+            }
+        }
+        check(changeStep < 1.5f * steadyStep, "time changes mid-window do not click");
+    }
+
     // Bypass returns the input, including peaks above 0 dBFS.
     auto bypassed = extreme;
     bypassed.bypass = true;

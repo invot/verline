@@ -259,8 +259,8 @@ jobs:
           {
             echo "Built automatically from \`$short\` on \`main\`: $(git log -1 --format=%s)"
             echo
-            echo "- **verline-*-windows-x64-setup.exe**: installs the Windows standalone app and \`verline.vst3\` into \`C:\\\\Program Files\\\\Common Files\\\\VST3\`."
-            echo "- **verline-*-vst3-windows-x64.zip**: the Windows VST3 bundle on its own; unzip into \`C:\\\\Program Files\\\\Common Files\\\\VST3\`, then rescan in your DAW."
+            echo "- **verline-*-windows-x64-setup.exe**: installs the Windows standalone app and \`verline.vst3\` into \`C:\\Program Files\\Common Files\\VST3\`."
+            echo "- **verline-*-vst3-windows-x64.zip**: the Windows VST3 bundle on its own; unzip into \`C:\\Program Files\\Common Files\\VST3\`, then rescan in your DAW."
             echo "- **verline-vst3-macos.zip**: the macOS VST3; unzip into \`~/Library/Audio/Plug-Ins/VST3\`."
             echo "- **verline-standalone-macos.zip**: the macOS standalone app on its own."
             echo

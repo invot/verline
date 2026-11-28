@@ -9,6 +9,8 @@ class VerlineProcessor final : public juce::AudioProcessor
 public:
     static constexpr int numControls = 4;
     static constexpr int numPresets = 3;
+    // Matches the engine's -0.2 dBFS sample-peak ceiling.
+    static constexpr float outputCeiling = 0.9772372f;
 
     VerlineProcessor();
     const juce::String getName() const override { return "verline"; }
@@ -44,6 +46,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     vl::Settings settings() const;
+    void updateMeters(const juce::AudioBuffer<float>&, int channels);
     vl::Engine engine;
     // Cache pointers once: no parameter-tree lookups on the audio thread.
     std::array<std::atomic<float>*, numControls + 1> raw{};

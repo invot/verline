@@ -97,7 +97,6 @@ VerlineEditor::VerlineEditor(VerlineProcessor& p): AudioProcessorEditor(p), proc
         knobs[size_t(i)].setTooltip(hints[i]);
     }
 
-    presetIndex = juce::jlimit(0, VerlineProcessor::numPresets - 1, int(processor.parameters.state.getProperty("startingPreset", 1)));
     presetValues = VerlineProcessor::factoryValues(presetIndex);
     updatePresetHighlight();
     startTimerHz(30);
@@ -111,15 +110,22 @@ VerlineEditor::~VerlineEditor()
 
 void VerlineEditor::loadPreset(int index)
 {
-    presetIndex = juce::jlimit(0, VerlineProcessor::numPresets - 1, index);
-    presetValues = VerlineProcessor::factoryValues(presetIndex);
-    for (int i = 0; i < VerlineProcessor::numControls; ++i)
-        processor.setValue(ids[i], presetValues[size_t(i)]);
+    // The processor stores the choice in its state, so the highlight survives
+    // reopening the editor and reloading the project.
+    processor.loadPreset(index);
     updatePresetHighlight();
 }
 
 void VerlineEditor::updatePresetHighlight()
 {
+    // Re-read each time: the host can restore a different state while the editor is open.
+    const int stored = juce::jlimit(0, VerlineProcessor::numPresets - 1,
+        int(processor.parameters.state.getProperty("startingPreset", 1)));
+    if (stored != presetIndex)
+    {
+        presetIndex = stored;
+        presetValues = VerlineProcessor::factoryValues(presetIndex);
+    }
     bool modified = false;
     for (int i = 0; i < VerlineProcessor::numControls; ++i)
         modified = modified || std::abs(processor.value(ids[i]) - presetValues[size_t(i)]) > 0.0001f;
@@ -127,10 +133,23 @@ void VerlineEditor::updatePresetHighlight()
         presets[size_t(i)].setToggleState(!modified && i == presetIndex, juce::dontSendNotification);
 }
 
+float VerlineEditor::scale() const
+{
+    // Fit inside the window even if a host ignores the fixed aspect ratio.
+    return std::min(float(getWidth()) / float(designWidth), float(getHeight()) / float(designHeight));
+}
+
+void VerlineEditor::repaintDesignArea(int x, int y, int w, int h)
+{
+    // Areas are in design units; the window may be scaled.
+    const auto area = juce::Rectangle<int>(x, y, w, h).toFloat().transformedBy(juce::AffineTransform::scale(scale()));
+    repaint(area.getSmallestIntegerContainer().expanded(1));
+}
+
 void VerlineEditor::resized()
 {
     canvas.setBounds(0, 0, designWidth, designHeight);
-    canvas.setTransform(juce::AffineTransform::scale(float(getWidth()) / float(designWidth)));
+    canvas.setTransform(juce::AffineTransform::scale(scale()));
     bypass.setBounds(designWidth - 112, 24, 92, 32);
     for (int i = 0; i < VerlineProcessor::numPresets; ++i)
         presets[size_t(i)].setBounds(presetLeft + i * presetStep, presetTop, presetWidth, presetHeight);
@@ -149,7 +168,7 @@ void VerlineEditor::paint(juce::Graphics& g)
 {
     using namespace vl::ui;
     g.fillAll(bg);
-    g.addTransform(juce::AffineTransform::scale(float(getWidth()) / float(designWidth)));
+    g.addTransform(juce::AffineTransform::scale(scale()));
 
     ioline::branding::drawLogoMark(g, {20, 20, 40, 40});
     label(g, "verline", {74, 18, 220, 30}, 25, ink, true);
@@ -216,7 +235,7 @@ void VerlineEditor::paint(juce::Graphics& g)
     for (int i = 0; i < VerlineProcessor::numControls; ++i)
     {
         const int x = cardX(i);
-        const juce::Rectangle<float> r(float(x), float(cardTop), float(cardWidth), float(cardHeight));
+        const juce::Rectangle<float> r {float(x), float(cardTop), float(cardWidth), float(cardHeight)};
         g.setColour(panel);
         g.fillRoundedRectangle(r, 12);
         g.setColour(line);
@@ -239,7 +258,8 @@ void VerlineEditor::paint(juce::Graphics& g)
     g.fillRoundedRectangle(float(meterLeft), float(meterTop), float(meterWidth), 5, 2.5f);
     const float level = processor.outputPeak.load();
     const float db = juce::Decibels::gainToDecibels(level, -60.0f);
-    g.setColour(level >= .9773f ? amber : brand);
+    // Amber once the output reaches the sample-peak ceiling.
+    g.setColour(level >= VerlineProcessor::outputCeiling - 0.0005f ? amber : brand);
     g.fillRoundedRectangle(float(meterLeft), float(meterTop), float(meterWidth) * juce::jlimit(0.0f, 1.0f, (db + 60) / 60), 5, 2.5f);
     label(g, "BYPASS PASSES THE DRY SIGNAL", {690, 583, 250, 16}, 9, muted, true);
 
@@ -250,6 +270,6 @@ void VerlineEditor::paint(juce::Graphics& g)
 void VerlineEditor::timerCallback()
 {
     updatePresetHighlight();
-    repaint(scopeLeft, scopeTop, scopeWidth, scopeHeight);
-    repaint(meterAreaLeft, footerTop, designWidth - cardLeft - meterAreaLeft, footerHeight);
+    repaintDesignArea(scopeLeft, scopeTop, scopeWidth, scopeHeight);
+    repaintDesignArea(meterAreaLeft, footerTop, designWidth - cardLeft - meterAreaLeft, footerHeight);
 }
