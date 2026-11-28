@@ -127,6 +127,8 @@ int main(int argc, char** argv)
         check(false, "preset buttons exist");
 
     p.loadPreset(1);
+    editor.reset();
+    editor.reset(p.createEditor());
     juce::String snapshot;
     for (int i = 1; i < argc - 1; ++i)
         if (juce::String(argv[i]) == "--snapshot")

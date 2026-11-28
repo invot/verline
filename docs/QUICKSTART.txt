@@ -13,7 +13,8 @@ Keep Contents and its subfolders intact. Reopen your DAW and rescan VST3
 plugins. The standalone app uses the same engine.
 
 CONTROLS
-TIME      Length of each reversed piece, 30 ms to 2 s.
+TIME      Length of each reversed piece, 30 ms to 2 s. A change is
+          heard from the next piece on.
 FEEDBACK  How much reversed echo returns for more repeats. 0% is one echo.
 MIX       Original signal against the backwards echo. 100% is echo only.
 OUTPUT    Final level trim.

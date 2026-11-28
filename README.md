@@ -77,7 +77,8 @@ grows at twice real time, so its read position moves backwards one sample per
 sample: it replays the previous window at normal speed, reversed. Windows are
 whole samples long, so each wet window is an exact sample-for-sample reverse of
 the captured chunk, and channels are reversed independently. Short raised-cosine
-edges hide the wrap between windows. Feedback writes the reversed
+edges hide the wrap between windows. A new Time setting takes effect at the
+next window start, so moving it never clicks. Feedback writes the reversed
 signal back into the history, so each repeat is a reversed copy of the previous
 one and repeats darken through a fixed 4.8 kHz damping filter.
 
@@ -92,10 +93,11 @@ sample sequencer, retrigger, or time stretching is used.
 `VerlineTests` checks the transparent dry path, reverse direction, exact
 sample-for-sample reversal against a plain `std::reverse` reference, independent
 stereo reversal, feedback repeats, block-size independence, silence, stereo
-coherence, non-finite input containment, time automation, and extreme settings
+coherence, non-finite input containment, time automation, click-free Time
+changes, and extreme settings
 from 22.05 to 192 kHz.
 `VerlineSmoke` checks state recall, all presets in mono and stereo, host bypass,
-editor creation, value formatting, and screenshots. `VerlineVST3Check` loads the
+editor creation, value formatting, preset buttons, and screenshots. `VerlineVST3Check` loads the
 built bundle through the VST3 ABI and processes audio.
 
 JUCE is an external dependency; review its AGPL/commercial license for
