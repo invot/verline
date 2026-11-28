@@ -1,8 +1,8 @@
 # verline
 
 A reverse echo for Windows and macOS, built with the charcoal and pastel visual
-language of its sibling plugins. VST3 and standalone, in one small C++20/JUCE
-project.
+language of its sibling plugins. VST3 and standalone, plus an AU on macOS for
+Logic and GarageBand, in one small C++20/JUCE project.
 
 Instead of repeating audio forwards, verline captures a short piece, turns it
 around, and plays it back backwards. Time sets the length of each reversed
@@ -62,13 +62,16 @@ and standalone are under `Verline_artefacts/Release/`.
 Install the Xcode command-line tools and CMake 3.22 or later, then:
 
 ```sh
-bash build-macos.sh              # VST3 and standalone app
+bash build-macos.sh              # VST3, AU and standalone app
 bash build-macos.sh tests        # headless DSP checks
 bash build-macos.sh smoke        # editor check and screenshot
 ```
 
 Set `VERLINE_JUCE_DIR` to point at a JUCE 8.0.6 checkout. The builds are
-unsigned and not notarized.
+unsigned and not notarized. The AU build is an Audio Unit effect: the script
+leaves `Verline_artefacts/Release/AU/verline.component` in the build tree and
+copies it to `dist/verline.component`. Copy that bundle into
+`~/Library/Audio/Plug-Ins/Components` to load it in Logic or GarageBand.
 
 ## Implementation
 

@@ -1,5 +1,5 @@
-# Builds the Windows VST3, standalone app and installer, and the macOS VST3 and
-# standalone app, on every push to main, then publishes them as the single
+# Builds the Windows VST3, standalone app and installer, and the macOS VST3, AU
+# and standalone app, on every push to main, then publishes them as the single
 # rolling release "latest". The release sits on one tag, also called "latest",
 # which is moved to the newest commit each time, so no version tags pile up.
 #
@@ -10,7 +10,8 @@
 #
 # macOS uses the runner's Xcode compiler and JUCE 8.0.6. Each bundle is
 # universal - arm64 for Apple Silicon and x86_64 for Intel - and unsigned apart
-# from an ad-hoc signature.
+# from an ad-hoc signature. The AU component is the Audio Unit build Logic and
+# GarageBand load.
 
 name: Release latest
 
@@ -200,7 +201,7 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          cmake --build build --target Verline_VST3 Verline_Standalone VerlineTests -j 4
+          cmake --build build --target Verline_VST3 Verline_AU Verline_Standalone VerlineTests -j 4
 
       - name: Test
         run: |
@@ -211,19 +212,22 @@ jobs:
         run: |
           set -euo pipefail
           out=build/Verline_artefacts/Release
-          for bundle in VST3/verline.vst3 Standalone/verline.app; do
+          for bundle in VST3/verline.vst3 AU/verline.component Standalone/verline.app; do
             test -d "$out/$bundle" || { echo "missing $bundle"; exit 1; }
           done
           lipo -info "$out/VST3/verline.vst3/Contents/MacOS/verline"
+          lipo -info "$out/AU/verline.component/Contents/MacOS/verline"
 
           mkdir -p dist
           # Ad-hoc signature: the bundles are unsigned, and macOS wants a
           # signature on the arm64 slices before it will load them.
           codesign --force --sign - "$out/VST3/verline.vst3"
+          codesign --force --sign - "$out/AU/verline.component"
           codesign --force --sign - "$out/Standalone/verline.app"
 
           # ditto keeps bundle resources and permissions intact, zip does not.
-          ditto -c -k --keepParent "$out/VST3/verline.vst3"      dist/verline-vst3-macos.zip
+          ditto -c -k --keepParent "$out/VST3/verline.vst3"       dist/verline-vst3-macos.zip
+          ditto -c -k --keepParent "$out/AU/verline.component"   dist/verline-au-macos.zip
           ditto -c -k --keepParent "$out/Standalone/verline.app" dist/verline-standalone-macos.zip
           ls -la dist
 
@@ -262,6 +266,7 @@ jobs:
             echo "- **verline-*-windows-x64-setup.exe**: installs the Windows standalone app and \`verline.vst3\` into \`C:\\Program Files\\Common Files\\VST3\`."
             echo "- **verline-*-vst3-windows-x64.zip**: the Windows VST3 bundle on its own; unzip into \`C:\\Program Files\\Common Files\\VST3\`, then rescan in your DAW."
             echo "- **verline-vst3-macos.zip**: the macOS VST3; unzip into \`~/Library/Audio/Plug-Ins/VST3\`."
+            echo "- **verline-au-macos.zip**: the macOS AU (Audio Unit) for Logic and GarageBand; unzip into \`~/Library/Audio/Plug-Ins/Components\`."
             echo "- **verline-standalone-macos.zip**: the macOS standalone app on its own."
             echo
             echo "The macOS bundles are universal (Apple Silicon and Intel) and ad-hoc signed, not notarised: if macOS blocks one, allow it in System Settings -> Privacy & Security."
@@ -271,10 +276,20 @@ jobs:
 
           # Drop the previous release and its tag, then recreate both on this commit.
           gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+
+          # Files only: the Windows artifact also carries the unpacked verline.vst3
+          # bundle, and gh rejects a directory as an asset ("is a directory").
+          mapfile -t assets < <(find dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.zip' \) | sort)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "No release assets found in dist" >&2
+            exit 1
+          fi
+          printf 'asset: %s\n' "${assets[@]}"
+
           gh release create latest \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "latest" \
             --notes-file notes.md \
             --latest \
-            dist/*
+            "${assets[@]}"

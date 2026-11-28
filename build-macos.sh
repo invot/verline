@@ -48,6 +48,17 @@ case "$target" in
     all)
         cmake --build "$build_dir" --config Release --parallel "$jobs"
         artifacts="$build_dir/Verline_artefacts/Release"
-        printf 'VST3: %s\nStandalone: %s\n' "$artifacts/VST3/verline.vst3" "$artifacts/Standalone/verline.app"
+        au="$artifacts/AU/verline.component"
+        if [[ ! -d "$au" ]]; then
+            echo "The AU component was not built at $au" >&2
+            exit 1
+        fi
+        mkdir -p "$root/dist"
+        rm -rf "$root/dist/verline.component"
+        # ditto keeps the bundle's resources and signature intact.
+        ditto "$au" "$root/dist/verline.component"
+        printf 'VST3: %s\nAU: %s\nStandalone: %s\nCopied AU: %s\n' \
+            "$artifacts/VST3/verline.vst3" "$au" "$artifacts/Standalone/verline.app" "$root/dist/verline.component"
+        echo 'Install the AU into ~/Library/Audio/Plug-Ins/Components to use it in Logic or GarageBand.'
         ;;
 esac

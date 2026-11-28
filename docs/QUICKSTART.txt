@@ -12,6 +12,12 @@ Copy the entire verline.vst3 folder into:
 Keep Contents and its subfolders intact. Reopen your DAW and rescan VST3
 plugins. The standalone app uses the same engine.
 
+Logic and GarageBand load Audio Units, not VST3. On macOS copy the entire
+verline.component folder into:
+  ~/Library/Audio/Plug-Ins/Components
+If Logic still does not list it, run `auval -v aufx Vrln Cdbx` in Terminal to
+check the component, then restart the host.
+
 CONTROLS
 TIME      Length of each reversed piece, 30 ms to 2 s. A change is
           heard from the next piece on.
