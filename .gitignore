@@ -1,0 +1,8 @@
+/build*/
+/.tools/
+/dist/
+/.freebuff/
+/.cloud-attachments/
+__pycache__/
+/tmp/
+/*.log

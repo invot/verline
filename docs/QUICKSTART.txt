@@ -1,0 +1,34 @@
+VERLINE 1.0.0 - Windows 10/11 x64 and macOS
+
+WHAT IT DOES
+Verline is a reverse echo. Instead of repeating audio forwards, it captures a
+short piece, turns it around, and plays it back backwards. Feedback folds that
+reversed echo back in for further, quieter reversed repeats.
+
+INSTALL
+Copy the entire verline.vst3 folder into:
+  Windows: C:\Program Files\Common Files\VST3
+  macOS:   ~/Library/Audio/Plug-Ins/VST3
+Keep Contents and its subfolders intact. Reopen your DAW and rescan VST3
+plugins. The standalone app uses the same engine.
+
+CONTROLS
+TIME      Length of each reversed piece, 30 ms to 2 s.
+FEEDBACK  How much reversed echo returns for more repeats. 0% is one echo.
+MIX       Original signal against the backwards echo. 100% is echo only.
+OUTPUT    Final level trim.
+BYPASS    Passes the original audio. Settings are retained and saved.
+
+Starting points:
+  01 SUBTLE     a short, quiet reverse tail
+  02 BACKWARDS  the default mid-length reverse echo
+  03 INFINITE   long, high-feedback reverse wash
+
+Drag a knob, click its value to type, or double-click to reset. Every control
+is host-automatable and saved with the project. The window is resizable.
+
+NOTES
+Processing adds no reported latency. The audio device adds its own. Active
+processing has a -0.2 dBFS sample-peak ceiling; it is not a true-peak limiter.
+Bypass passes audio unchanged, including its peaks. Repeats are damped above
+4.8 kHz so high feedback stays musical. This build is unsigned.
