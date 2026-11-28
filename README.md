@@ -59,19 +59,40 @@ and standalone are under `Verline_artefacts/Release/`.
 
 ### macOS
 
-Install the Xcode command-line tools and CMake 3.22 or later, then:
+Download `verline-macOS.zip` for macOS 11 or later on Apple Silicon or Intel.
+It contains the VST3, Audio Unit, and standalone app. The bundles are ad-hoc
+signed. [Latest release](https://github.com/invot/verline/releases/latest)
+
+- For Logic Pro and GarageBand, copy the complete `verline.component` to
+  `~/Library/Audio/Plug-Ins/Components/`, then reopen the host. To validate the
+  installed Audio Unit in Terminal, run `auval -v aufx Vrln Cdbx`.
+- For VST3 hosts, copy `verline.vst3` to `~/Library/Audio/Plug-Ins/VST3/` and rescan.
+- To run the standalone app, open `verline.app` or copy it to `/Applications`.
+
+The individual `verline-vst3-macos.zip`, `verline-au-macos.zip`, and
+`verline-standalone-macos.zip` downloads are also available.
+
+To build locally, install the Xcode Command Line Tools (`xcode-select --install`),
+CMake 3.22 or later, and JUCE 8.0.6. Set `VERLINE_JUCE_DIR` to an existing JUCE
+checkout or use `.tools/JUCE-8.0.6`.
 
 ```sh
-bash build-macos.sh              # VST3, AU and standalone app
-bash build-macos.sh tests        # headless DSP checks
-bash build-macos.sh smoke        # editor check and screenshot
+git clone --depth 1 --branch 8.0.6 https://github.com/juce-framework/JUCE.git .tools/JUCE-8.0.6
 ```
 
-Set `VERLINE_JUCE_DIR` to point at a JUCE 8.0.6 checkout. The builds are
-unsigned and not notarized. The AU build is an Audio Unit effect: the script
-leaves `Verline_artefacts/Release/AU/verline.component` in the build tree and
-copies it to `dist/verline.component`. Copy that bundle into
-`~/Library/Audio/Plug-Ins/Components` to load it in Logic or GarageBand.
+```sh
+bash build-macos.sh build       # build and package all three formats
+bash build-macos.sh tests       # run the headless checks; JUCE is optional
+bash build-macos.sh smoke       # run the editor checks and render screenshots
+bash build-macos.sh clean build # remove the macOS build tree before building
+```
+
+The bundles are under `build/macos/Verline_artefacts/Release/` in `VST3/`, `AU/`,
+and `Standalone/`. The script copies the Audio Unit to `dist/verline.component`
+and writes `dist/verline-macOS.zip`. Set `VERLINE_MACOS_ARCHITECTURES=arm64` or
+`x86_64` for a single-architecture build. Set `JOBS` or pass a job count as the
+second argument to control build parallelism. `MACOSX_DEPLOYMENT_TARGET` defaults
+to `11.0`.
 
 ## Implementation
 

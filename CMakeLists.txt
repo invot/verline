@@ -23,11 +23,6 @@ if(EXISTS "${VERLINE_JUCE_DIR}/CMakeLists.txt")
             ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-1024.png"
             ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-256.png")
     endif()
-    # AU is Apple-only (Logic, GarageBand); VST3 and Standalone stay the same.
-    set(VERLINE_PLUGIN_FORMATS VST3 Standalone)
-    if(APPLE)
-        list(APPEND VERLINE_PLUGIN_FORMATS AU)
-    endif()
     juce_add_plugin(Verline
         ${IOLINE_ICON_ARGS}
         COMPANY_NAME "Cdbx"
@@ -41,7 +36,7 @@ if(EXISTS "${VERLINE_JUCE_DIR}/CMakeLists.txt")
         MICROPHONE_PERMISSION_ENABLED TRUE
         MICROPHONE_PERMISSION_TEXT "verline needs audio input to process your signal."
         COPY_PLUGIN_AFTER_BUILD FALSE
-        FORMATS ${VERLINE_PLUGIN_FORMATS}
+        FORMATS VST3 AU Standalone
         VST3_CATEGORIES "Fx" "Delay")
     target_sources(Verline PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp ${VERLINE_CORE})
     target_include_directories(Verline PRIVATE Source)
